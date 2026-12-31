@@ -26,14 +26,11 @@
   let wasDisabledWhileHidden = false;
 
   const docProto = Document.prototype;
-  const winProto = typeof Window !== 'undefined' ? Window.prototype : null;
   const origHiddenDesc = Object.getOwnPropertyDescriptor(docProto, 'hidden');
   const origVisDesc = Object.getOwnPropertyDescriptor(docProto, 'visibilityState');
   const origWebkitHiddenDesc = Object.getOwnPropertyDescriptor(docProto, 'webkitHidden');
   const origWebkitVisDesc = Object.getOwnPropertyDescriptor(docProto, 'webkitVisibilityState');
   const origHasFocus = typeof docProto.hasFocus === 'function' ? docProto.hasFocus : null;
-  const origOnVisDesc = Object.getOwnPropertyDescriptor(docProto, 'onvisibilitychange');
-  const origOnBlurDesc = winProto ? Object.getOwnPropertyDescriptor(winProto, 'onblur') : null;
   const origMediaPause =
     typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.pause === 'function'
       ? HTMLMediaElement.prototype.pause
@@ -80,39 +77,15 @@
     }
   }
 
-  const wrapHandlerProp = (target, prop, origDesc) => {
-    if (!target || !origDesc?.set) return;
-    const handlers = new WeakMap();
-    try {
-      Object.defineProperty(target, prop, {
-        configurable: true,
-        get() {
-          return handlers.get(this) || null;
-        },
-        set(fn) {
-          const stored = typeof fn === 'function' ? fn : null;
-          if (stored) handlers.set(this, stored);
-          else handlers.delete(this);
-          const wrapped = stored
-            ? function (event) {
-                if (cfg.enabled) return undefined;
-                return stored.call(this, event);
-              }
-            : null;
-          origDesc.set.call(this, wrapped);
-        },
-      });
-    } catch {
-      // Ignore if non-configurable
+  const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Meta', 'Shift']);
+  const noteUserGesture = (e) => {
+    if (
+      e &&
+      e.type === 'keydown' &&
+      (e.ctrlKey || e.altKey || e.metaKey || MODIFIER_KEYS.has(e.key))
+    ) {
+      return;
     }
-  };
-
-  wrapHandlerProp(docProto, 'onvisibilitychange', origOnVisDesc);
-  if (origOnBlurDesc) {
-    wrapHandlerProp(winProto, 'onblur', origOnBlurDesc);
-  }
-
-  const noteUserGesture = () => {
     lastUserGestureAt = performance.now();
   };
   window.addEventListener('pointerdown', noteUserGesture, { capture: true, passive: true });
@@ -121,13 +94,15 @@
 
   const blockVisibility = (event) => {
     const realHidden = getRealHidden();
-    if (realHidden || event.type === 'pagehide' || event.type === 'freeze') {
+    if (realHidden || event.type === 'freeze') {
       hiddenTransitionAt = performance.now();
       if (!cfg.enabled) wasDisabledWhileHidden = true;
+    } else {
+      hiddenTransitionAt = -1e9;
     }
     if (!cfg.enabled) return;
-    // Allow one return-to-visible event through if the hook was re-enabled while the tab was hidden.
-    if (!realHidden && event.type !== 'pagehide' && event.type !== 'freeze' && wasDisabledWhileHidden) {
+    // Allow one return-to-visible event through if the hook was disabled while the tab was hidden.
+    if (!realHidden && event.type !== 'freeze' && wasDisabledWhileHidden) {
       wasDisabledWhileHidden = false;
       return;
     }
@@ -155,18 +130,23 @@
 
   window.addEventListener('visibilitychange', blockVisibility, true);
   window.addEventListener('webkitvisibilitychange', blockVisibility, true);
-  window.addEventListener('pagehide', blockVisibility, true);
   window.addEventListener('freeze', blockVisibility, true);
-  document.addEventListener('visibilitychange', blockVisibility, true);
-  document.addEventListener('webkitvisibilitychange', blockVisibility, true);
-  document.addEventListener('freeze', blockVisibility, true);
   window.addEventListener('blur', blockWindowBlur, true);
+  window.addEventListener(
+    'focus',
+    (event) => {
+      if (event.target === window && !getRealHidden()) {
+        hiddenTransitionAt = -1e9;
+      }
+    },
+    true
+  );
 
-  // Smart auto-pause guard: blocks programmatic pause within 1800ms of tab hide/blur,
-  // while still honoring Dynamic Island SMTC Pause after 1800ms or user clicks on page.
+  // Smart auto-pause guard: blocks programmatic pause on actively playing audible videos within 1800ms
+  // of tab hide, while still honoring Dynamic Island SMTC Pause after 1800ms or user gestures on page.
   if (origMediaPause) {
     HTMLMediaElement.prototype.pause = function () {
-      if (cfg.enabled && cfg.guardPause) {
+      if (cfg.enabled && cfg.guardPause && !this.paused) {
         const now = performance.now();
         const inTransition = now - hiddenTransitionAt <= PAUSE_GUARD_WINDOW_MS;
         const recentGesture = now - lastUserGestureAt <= USER_GESTURE_WINDOW_MS;
@@ -215,16 +195,17 @@
 
   const unmuteActiveVideo = async () => {
     const v = pickActiveVideo();
+    let autoplayBlocked = false;
     if (v) {
       try {
         v.muted = false;
         if (v.volume === 0) v.volume = 0.8;
         if (v.paused) await v.play();
       } catch {
-        // Autoplay restriction may require page interaction
+        autoplayBlocked = true;
       }
     }
-    return getMediaState();
+    return { ...getMediaState(), autoplayBlocked };
   };
 
   const post = (payload) => {
@@ -242,7 +223,12 @@
     }
 
     if (event.data.type === 'SET_CONFIG') {
-      if (typeof event.data.enabled === 'boolean') cfg.enabled = event.data.enabled;
+      if (typeof event.data.enabled === 'boolean') {
+        cfg.enabled = event.data.enabled;
+        if (!cfg.enabled && getRealHidden()) {
+          wasDisabledWhileHidden = true;
+        }
+      }
       if (typeof event.data.guardPause === 'boolean') cfg.guardPause = event.data.guardPause;
     } else if (event.data.type === 'GET_MEDIA_STATE') {
       post({ type: 'MEDIA_STATE', reqId: event.data.reqId, state: getMediaState() });

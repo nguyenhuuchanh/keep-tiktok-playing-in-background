@@ -64,6 +64,7 @@
       muted: Boolean(raw.muted),
       volume: Number.isFinite(vol) ? Math.min(100, Math.max(0, Math.round(vol))) : 0,
       blockedPauses: Number.isFinite(bp) ? Math.min(999999, Math.max(0, Math.floor(bp))) : 0,
+      autoplayBlocked: Boolean(raw.autoplayBlocked),
     };
   };
 

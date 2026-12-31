@@ -78,6 +78,8 @@
 
 body {
   width: 312px;
+  max-width: 100%;
+  overflow-x: hidden;
   font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   background-color: var(--bg-base);
   background-image:

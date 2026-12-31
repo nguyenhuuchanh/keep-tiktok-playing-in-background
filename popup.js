@@ -22,9 +22,16 @@
     badgeEl.classList.toggle('badge-off', !isOn);
   }
 
+  function showOutsideHint() {
+    mediaBox.classList.remove('hidden');
+    btnUnmute.classList.add('hidden');
+    mediaStatus.textContent = 'Mở tiktok.com để dùng';
+    blockedCount.textContent = 'Tiện ích chỉ chạy trên trang TikTok.';
+  }
+
   function renderMediaState(state) {
     if (!state) {
-      mediaBox.classList.add('hidden');
+      showOutsideHint();
       return;
     }
     mediaBox.classList.remove('hidden');
@@ -38,17 +45,35 @@
       mediaStatus.textContent = state.playing ? `Đang phát (${state.volume}%)` : `Đang tạm dừng (${state.volume}%)`;
       btnUnmute.classList.add('hidden');
     }
-    blockedCount.textContent =
-      state.blockedPauses > 0 ? `Đã chặn ${state.blockedPauses} lần tự ép Pause` : 'Chưa phát sinh tự ép Pause';
+    if (state.autoplayBlocked) {
+      blockedCount.textContent = 'Chrome chặn tự phát: hãy bấm vào trang TikTok 1 lần.';
+    } else {
+      blockedCount.textContent =
+        state.blockedPauses > 0 ? `Đã chặn ${state.blockedPauses} lần tự ép Pause` : 'Chưa phát sinh tự ép Pause';
+    }
+  }
+
+  function isTikTokUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    try {
+      const u = new URL(url);
+      return u.protocol === 'https:' && (u.hostname === 'tiktok.com' || u.hostname.endsWith('.tiktok.com'));
+    } catch {
+      return false;
+    }
   }
 
   async function queryMedia(type) {
-    if (!activeTabId) return;
+    if (!activeTabId) {
+      showOutsideHint();
+      return;
+    }
     try {
       const res = await chrome.tabs.sendMessage(activeTabId, { type });
       if (res?.ok) renderMediaState(res.state);
+      else showOutsideHint();
     } catch {
-      mediaBox.classList.add('hidden');
+      showOutsideHint();
     }
   }
 
@@ -71,12 +96,14 @@
       const cfg = await chrome.storage.local.get(DEFAULT_CFG);
       renderConfig(cfg);
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab?.id) {
+      if (tab?.id && (!tab.url || isTikTokUrl(tab.url))) {
         activeTabId = tab.id;
         await queryMedia('GET_MEDIA_STATE');
+      } else {
+        showOutsideHint();
       }
     } catch {
-      mediaBox.classList.add('hidden');
+      showOutsideHint();
     }
   })();
 })();
