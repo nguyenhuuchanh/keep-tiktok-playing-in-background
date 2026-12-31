@@ -16,3 +16,7 @@ Tiện ích Chrome (Manifest V3) giúp video TikTok trên web tiếp tục phát
 4. Tải lại (`F5`) tab `tiktok.com` đang mở.
 
 Xem thêm [HUONG_DAN_SU_DUNG.txt](./HUONG_DAN_SU_DUNG.txt).
+
+## Giấy phép
+
+Phát hành theo giấy phép [MIT](./LICENSE).
