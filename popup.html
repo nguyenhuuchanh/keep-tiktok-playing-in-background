@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Background Play</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="header">
+      <img src="icons/icon48.png" alt="Logo" class="logo" />
+      <div class="title-wrap">
+        <h1>TikTok Background <span class="ver">v2</span></h1>
+        <span id="status-badge" class="badge badge-on">Đang bật</span>
+      </div>
+    </div>
+
+    <label class="toggle-row" for="toggle-enabled">
+      <span class="toggle-label">Giữ video chạy khi chuyển tab</span>
+      <span class="switch">
+        <input type="checkbox" id="toggle-enabled" checked />
+        <span class="slider"></span>
+      </span>
+    </label>
+
+    <label class="toggle-row" for="toggle-guard">
+      <span class="toggle-label">Chặn TikTok tự ép Pause khi đổi tab</span>
+      <span class="switch">
+        <input type="checkbox" id="toggle-guard" checked />
+        <span class="slider"></span>
+      </span>
+    </label>
+
+    <div id="media-box" class="media-box hidden">
+      <div class="media-info">
+        <span id="media-status" class="media-status">Đang kiểm tra video...</span>
+        <span id="blocked-count" class="media-meta"></span>
+      </div>
+      <button type="button" id="btn-unmute" class="unmute-btn hidden">Bật tiếng</button>
+    </div>
+
+    <p class="note">
+      Áp dụng ngay trên <strong>tiktok.com</strong> (0 MB service worker nền). Vẫn bấm tạm dừng bình thường bằng <strong>Dynamic Island</strong> hoặc trên trang.
+    </p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

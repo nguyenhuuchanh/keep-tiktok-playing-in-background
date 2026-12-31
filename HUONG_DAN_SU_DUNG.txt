@@ -1,0 +1,17 @@
+TIKTOK BACKGROUND PLAY v2.0.0 — HƯỚNG DẪN SỬ DỤNG
+==================================================
+
+1. Cập nhật / Cài đặt:
+   - Mở chrome://extensions (bật Chế độ nhà phát triển).
+   - Nếu đã cài: bấm Tải lại (↻) → phiên bản lên 2.0.0.
+   - Nếu cài mới: chọn "Tải tiện ích đã giải nén" → đúng thư mục:
+     thư mục tiktok-background-play vừa tải về (thư mục chứa manifest.json)
+   - Bấm F5 trên tab tiktok.com đang mở để nạp hook mới.
+
+2. Tính năng mới v2.0.0 (lấy cảm hứng từ mozilla/video-bg-play MIT, 0 MB service worker):
+   - Patch trực tiếp trên Document.prototype & Window.prototype (ẩn/hiện thật 100% khi tắt).
+   - Chặn thông minh lệnh TikTok tự ép video.pause() trong 1,8 giây sau khi đổi tab/ẩn cửa sổ,
+     NHƯNG vẫn cho phép bấm Pause bình thường trên Dynamic Island (SMTC) sau 1,8 giây hoặc click trực tiếp.
+   - Hiện trực tiếp trạng thái video (đang phát / tắt tiếng / số lần đã chặn tự dừng) trong popup
+     kèm nút "Bật tiếng" 1 chạm.
+   - Kiểm tra nghiêm ngặt event.origin === window.location.origin và chỉ chạy trên *://*.tiktok.com/*.
