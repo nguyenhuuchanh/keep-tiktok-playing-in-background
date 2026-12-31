@@ -1,6 +1,15 @@
-# TikTok Background Play
+# Keep TikTok Playing in Background (TikTok Background Play)
 
 Tiện ích Chrome (Manifest V3) giúp video TikTok trên web tiếp tục phát khi chuyển sang tab khác, không cần `service_worker`.
+
+## What it does
+
+- Keeps TikTok web videos playing when you switch to background tabs or other windows.
+- Prevents false auto-pause events while keeping manual pause, media keys, and tab-return behavior working properly.
+- Provides a simple popup showing playback state, muted status, blocked auto-pause count, and a one-click unmute button.
+- Only runs on TikTok pages (`https://*.tiktok.com/*`) with no background `service_worker`.
+
+**Search terms:** keep TikTok playing in background, TikTok background play Chrome extension, TikTok audio background tab.
 
 ## Tính năng & bản vá chính (v2.0.1)
 
