@@ -2,6 +2,16 @@
 
 Tiện ích Chrome (Manifest V3) giúp video TikTok trên web tiếp tục phát khi chuyển sang tab khác, không cần `service_worker`.
 
+## Giao diện thực tế
+
+<p align="center">
+  <img src="docs/images/popup-active.png" alt="Popup TikTok Background Play khi mở tiktok.com" width="310" />
+  &nbsp;&nbsp;
+  <img src="docs/images/popup-other.png" alt="Popup TikTok Background Play ngoài tiktok.com" width="310" />
+</p>
+
+*Ảnh chụp trực tiếp từ popup chạy trong Chrome với trạng thái giả lập cục bộ cho tab TikTok và tab thường (không lộ tài khoản hay lịch sử xem).*
+
 ## What it does
 
 - Keeps TikTok web videos playing when you switch to background tabs or other windows.
