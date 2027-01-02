@@ -4,7 +4,6 @@
   window.__TIKTOK_BG_PLAY_INSTALLED__ = true;
 
   const CHANNEL = 'TIKTOK_BG_PLAY_V2';
-  const CFG_KEY = '__ttbg_cfg';
   const PAUSE_GUARD_WINDOW_MS = 1800;
   const USER_GESTURE_WINDOW_MS = 350;
   const SPEED_MIN = 0.5;
@@ -24,17 +23,6 @@
     guardPause: true,
     playbackRate: 1.0,
   };
-
-  try {
-    const raw = sessionStorage.getItem(CFG_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (typeof parsed?.enabled === 'boolean') cfg.enabled = parsed.enabled;
-      if (typeof parsed?.guardPause === 'boolean') cfg.guardPause = parsed.guardPause;
-    }
-  } catch {
-    // Keep defaults when sessionStorage is unavailable
-  }
 
   let hiddenTransitionAt = -1e9;
   let lastUserGestureAt = -1e9;
@@ -190,10 +178,11 @@
   }
 
   const pickActiveVideo = () => {
-    const videos = Array.from(document.querySelectorAll('video'));
+    const videos = document.querySelectorAll('video');
     if (videos.length === 0) return null;
-    const playing = videos.find((v) => !v.paused && !v.ended);
-    if (playing) return playing;
+    for (const v of videos) {
+      if (!v.paused && !v.ended) return v;
+    }
     let best = videos[0];
     let bestArea = 0;
     for (const v of videos) {
@@ -239,8 +228,7 @@
   };
 
   const applyRateAll = (rate = cfg.playbackRate) => {
-    const videos = Array.from(document.querySelectorAll('video'));
-    for (const v of videos) applyRateToVideo(v, rate);
+    for (const v of document.querySelectorAll('video')) applyRateToVideo(v, rate);
   };
 
   document.addEventListener(

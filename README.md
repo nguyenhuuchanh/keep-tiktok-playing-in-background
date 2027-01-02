@@ -21,7 +21,9 @@ Tiện ích Chrome (Manifest V3) giúp video TikTok trên web tiếp tục phát
 
 **Search terms:** keep TikTok playing in background, TikTok background play Chrome extension, TikTok audio background tab.
 
-## Tính năng & bản vá chính (v3.0.1)
+## Tính năng & bản vá chính (v3.1.0)
+
+- **Tối ưu hiệu năng & an toàn (`v3.1.0`):** xóa đọc chết `sessionStorage.__ttbg_cfg` ở `page-hook.js` (ngăn trang web tự tắt trộm lá chắn), bỏ `Array.from`, đưa kiểm tra O(1) lên trước `querySelectorAll('video')` (giảm `1.000 → 0` lượt quét giữa clip), thêm kiểm `sender.id` và giữ `DEFAULT_CFG` khi key storage bị xóa.
 
 - Chặn cơ chế tự ép tạm dừng video khi ẩn tab/chuyển cửa sổ trong 1,8 giây đầu, vẫn giữ Pause thủ công & phím media/SMTC.
 - **Mới ở `v3.0`:** chỉnh tốc độ phát **`0.5×–2.0×`** (phím `[` / `]` / `R`), cửa sổ nổi **PiP** (`P`), **Tự cuộn video kế tiếp** (tắt mặc định) và **Chế độ gọn mắt** (`C`, tắt mặc định), bảng báo nhỏ gọn 950ms trong Shadow DOM đóng và popup 2 tab mới với vòng công tắc trung tâm.

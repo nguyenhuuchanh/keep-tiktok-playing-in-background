@@ -298,12 +298,22 @@
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
       const patch = {};
-      if (changes.enabled) patch.enabled = Boolean(changes.enabled.newValue);
-      if (changes.guardPause) patch.guardPause = Boolean(changes.guardPause.newValue);
-      if (changes.autoScroll) patch.autoScroll = Boolean(changes.autoScroll.newValue);
-      if (changes.cleanMode) patch.cleanMode = Boolean(changes.cleanMode.newValue);
-      if (changes.playbackRate && isValidRate(changes.playbackRate.newValue)) {
-        patch.playbackRate = clampRate(changes.playbackRate.newValue);
+      if (changes.enabled) {
+        patch.enabled = changes.enabled.newValue === undefined ? DEFAULT_CFG.enabled : Boolean(changes.enabled.newValue);
+      }
+      if (changes.guardPause) {
+        patch.guardPause = changes.guardPause.newValue === undefined ? DEFAULT_CFG.guardPause : Boolean(changes.guardPause.newValue);
+      }
+      if (changes.autoScroll) {
+        patch.autoScroll = changes.autoScroll.newValue === undefined ? DEFAULT_CFG.autoScroll : Boolean(changes.autoScroll.newValue);
+      }
+      if (changes.cleanMode) {
+        patch.cleanMode = changes.cleanMode.newValue === undefined ? DEFAULT_CFG.cleanMode : Boolean(changes.cleanMode.newValue);
+      }
+      if (changes.playbackRate) {
+        patch.playbackRate = isValidRate(changes.playbackRate.newValue)
+          ? clampRate(changes.playbackRate.newValue)
+          : DEFAULT_CFG.playbackRate;
       }
       if (Object.keys(patch).length > 0) {
         renderConfig({ ...currentCfg, ...patch });

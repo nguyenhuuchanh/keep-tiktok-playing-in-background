@@ -215,10 +215,11 @@
   const isVideoEl = (el) => Boolean(el && el.nodeType === 1 && el.tagName === 'VIDEO');
 
   const pickActiveVideo = () => {
-    const videos = Array.from(document.querySelectorAll('video'));
+    const videos = document.querySelectorAll('video');
     if (videos.length === 0) return null;
-    const playing = videos.find((v) => !v.paused && !v.ended);
-    if (playing) return playing;
+    for (const v of videos) {
+      if (!v.paused && !v.ended) return v;
+    }
     let best = videos[0];
     let bestArea = 0;
     for (const v of videos) {
@@ -396,12 +397,14 @@
     if (typeof document.querySelector !== 'function') return null;
     for (const sel of NEXT_BTN_SELECTORS) {
       try {
-        const list =
-          typeof document.querySelectorAll === 'function'
-            ? Array.from(document.querySelectorAll(sel))
-            : [document.querySelector(sel)].filter(Boolean);
-        const visible = list.find(isElementVisible);
-        if (visible) return visible;
+        if (typeof document.querySelectorAll === 'function') {
+          for (const el of document.querySelectorAll(sel)) {
+            if (isElementVisible(el)) return el;
+          }
+        } else {
+          const single = document.querySelector(sel);
+          if (single && isElementVisible(single)) return single;
+        }
       } catch {
         // Ignore unsupported selector
       }
@@ -502,12 +505,11 @@
   };
 
   const handleAutoScrollEvent = (event) => {
-    if (!currentCfg.autoScroll || isEditableFocused()) return;
+    if (!currentCfg.autoScroll) return;
     const v = event.target;
     if (!isVideoEl(v)) return;
-    const active = pickActiveVideo();
-    if (active && v !== active) return;
 
+    // Fast-path O(1) checks before querying active video or triggering getBoundingClientRect().
     const st = getVideoScrollState(v);
     const dur = Number(v.duration);
     const ct = Number(v.currentTime);
@@ -526,6 +528,10 @@
       const leadWindow = Math.min(dur * 0.45, Math.max(0.35, 0.34 * rateForWindow));
       if (ct < dur - leadWindow) return;
     }
+
+    if (isEditableFocused()) return;
+    const active = pickActiveVideo();
+    if (active && v !== active) return;
 
     const now = performance.now();
     if (st.scrolled || now - lastAutoScrollAt < AUTO_SCROLL_DEBOUNCE_MS) return;
@@ -594,7 +600,8 @@
   });
 
   // --- Extension runtime listener (popup -> bridge; NO SYNC_CFG) ---
-  chrome.runtime?.onMessage?.addListener((message, _sender, sendResponse) => {
+  chrome.runtime?.onMessage?.addListener((message, sender, sendResponse) => {
+    if (sender?.id && chrome.runtime?.id && sender.id !== chrome.runtime.id) return;
     if (!message || !message.type) return;
     if (message.type === 'GET_MEDIA_STATE' || message.type === 'UNMUTE_ACTIVE') {
       (async () => {
