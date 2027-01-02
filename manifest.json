@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "TikTok Background Play",
-  "version": "2.0.1",
+  "version": "3.0.1",
   "minimum_chrome_version": "111",
-  "description": "Giữ video TikTok web phát khi chuyển tab, chặn tự ép Pause (tương thích Dynamic Island), hiện trạng thái & bật tiếng 1 chạm.",
+  "description": "Giữ TikTok phát nền, chặn tự Pause, tốc độ 0.5–2x, tự cuộn, PiP & xem gọn (0 MB nền).",
   "permissions": [
     "storage"
   ],

@@ -16,18 +16,17 @@ Tiện ích Chrome (Manifest V3) giúp video TikTok trên web tiếp tục phát
 
 - Keeps TikTok web videos playing when you switch to background tabs or other windows.
 - Prevents false auto-pause events while keeping manual pause, media keys, and tab-return behavior working properly.
-- Provides a simple popup showing playback state, muted status, blocked auto-pause count, and a one-click unmute button.
-- Only runs on TikTok pages (`https://*.tiktok.com/*`) with no background `service_worker`.
+- Provides a modern 2-tab popup with Hero Power Ring, playback speed chips (`0.5×–2.0×`), PiP toggle, Auto-Scroll, and Clean Mode (both optional, off by default).
+- Runs only on `https://*.tiktok.com/*` with zero background `service_worker`, and strictly isolates storage writes inside the `ISOLATED` content script (no `MAIN`-world storage spoofing).
 
 **Search terms:** keep TikTok playing in background, TikTok background play Chrome extension, TikTok audio background tab.
 
-## Tính năng & bản vá chính (v2.0.1)
+## Tính năng & bản vá chính (v3.0.1)
 
-- Chặn cơ chế tự ép tạm dừng video khi ẩn tab hoặc chuyển cửa sổ trong 1,8 giây đầu, vẫn giữ khả năng bấm Pause bình thường từ người dùng hoặc phím media/SMTC.
-- Không coi phím bổ trợ/tổ hợp chuyển tab (`Ctrl`, `Alt`, `Meta`, `Shift`) là thao tác dừng video; tự hạ cờ chặn ngay khi quay lại tab để tránh phát chồng 2 video.
-- Chỉ đếm số lần chặn khi video đang phát thật (`!video.paused`), không chặn sự kiện rời/đóng trang (`pagehide`) và khôi phục đúng sự kiện `visible` sau khi tắt rồi bật lại lúc tab đang ẩn.
-- Hiển thị trạng thái trực tiếp trong popup (đang phát, tắt tiếng, số lần chặn tự dừng), nút bật tiếng 1 chạm (có báo nếu trình duyệt chặn tự phát tiếng) và nhắc **"Mở tiktok.com để dùng"** trên các tab ngoài TikTok.
-- Chỉ hoạt động trên phạm vi `https://*.tiktok.com/*`, yêu cầu `minimum_chrome_version: "111"` và kiểm tra chặt `event.origin` giữa script trang và script cô lập.
+- Chặn cơ chế tự ép tạm dừng video khi ẩn tab/chuyển cửa sổ trong 1,8 giây đầu, vẫn giữ Pause thủ công & phím media/SMTC.
+- **Mới ở `v3.0`:** chỉnh tốc độ phát **`0.5×–2.0×`** (phím `[` / `]` / `R`), cửa sổ nổi **PiP** (`P`), **Tự cuộn video kế tiếp** (tắt mặc định) và **Chế độ gọn mắt** (`C`, tắt mặc định), bảng báo nhỏ gọn 950ms trong Shadow DOM đóng và popup 2 tab mới với vòng công tắc trung tâm.
+- **Gia cố bảo mật (`v3.0.1`):** đóng hẳn ranh giới `MAIN ↔ ISOLATED` (dời phím tắt, Tự cuộn, Chế độ gọn, PiP và HUD sang `bridge.js` cô lập; bỏ hoàn toàn `SYNC_CFG` và đọc `sessionStorage.__ttbg_cfg` ở tầng cô lập; giới hạn tần suất `HOOK_READY`; đổi `reqId` sang mã ngẫu nhiên).
+- Chỉnh chuẩn Tự cuộn (bỏ bộ chọn rộng dễ bấm nhầm `down`/`tiếp`, chờ 150ms sau `ArrowDown` rồi mới cuộn dự phòng, mở rộng cửa sổ nhận video lặp theo tốc độ `2×`), ép kiểu số chặt cho `playbackRate`, chặn vòng lặp `ratechange` (5 lần/2 giây) và bỏ qua phím tắt khi đang gõ tiếng Việt (`isComposing`) hoặc trong ô tìm kiếm.
 
 ## Cài đặt
 

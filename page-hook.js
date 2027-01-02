@@ -7,8 +7,24 @@
   const CFG_KEY = '__ttbg_cfg';
   const PAUSE_GUARD_WINDOW_MS = 1800;
   const USER_GESTURE_WINDOW_MS = 350;
+  const SPEED_MIN = 0.5;
+  const SPEED_MAX = 2.0;
+  const RATE_FIGHT_MAX = 5;
+  const RATE_FIGHT_WINDOW_MS = 2000;
 
-  let cfg = { enabled: true, guardPause: true };
+  const isValidRate = (val) => typeof val === 'number' && Number.isFinite(val);
+  const clampRate = (val) => {
+    if (!isValidRate(val)) return 1.0;
+    const clamped = Math.min(SPEED_MAX, Math.max(SPEED_MIN, val));
+    return Math.round(clamped * 100) / 100;
+  };
+
+  let cfg = {
+    enabled: true,
+    guardPause: true,
+    playbackRate: 1.0,
+  };
+
   try {
     const raw = sessionStorage.getItem(CFG_KEY);
     if (raw) {
@@ -24,6 +40,8 @@
   let lastUserGestureAt = -1e9;
   let blockedPauseCount = 0;
   let wasDisabledWhileHidden = false;
+  let isApplyingRate = false;
+  const rateFightState = typeof WeakMap === 'function' ? new WeakMap() : null;
 
   const docProto = Document.prototype;
   const origHiddenDesc = Object.getOwnPropertyDescriptor(docProto, 'hidden');
@@ -51,6 +69,10 @@
       Object.defineProperty(proto, prop, {
         configurable: true,
         get() {
+          if (!(this instanceof Document)) {
+            if (origDesc?.get) return origDesc.get.call(this);
+            throw new TypeError('Illegal invocation');
+          }
           if (cfg.enabled) return enabledVal;
           if (origDesc?.get) return origDesc.get.call(this);
           return fallbackVal;
@@ -69,7 +91,7 @@
   if (origHasFocus) {
     try {
       docProto.hasFocus = function () {
-        if (cfg.enabled) return true;
+        if (this instanceof Document && cfg.enabled) return true;
         return origHasFocus.call(this);
       };
     } catch {
@@ -111,10 +133,16 @@
   };
 
   const isEditableFocused = () => {
-    const active = document.activeElement;
+    let active = document.activeElement;
+    while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
     if (!active || active.nodeType !== 1) return false;
     const tag = active.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(active.isContentEditable);
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (active.isContentEditable) return true;
+    const role = typeof active.getAttribute === 'function' ? active.getAttribute('role') : null;
+    return role === 'textbox' || role === 'searchbox' || role === 'combobox';
   };
 
   const blockWindowBlur = (event) => {
@@ -179,10 +207,82 @@
     return best;
   };
 
+  const isVideoEl = (el) => Boolean(el && el.nodeType === 1 && el.tagName === 'VIDEO');
+
+  const canFightRateChange = (v) => {
+    if (!rateFightState) return true;
+    const now = performance.now();
+    let st = rateFightState.get(v);
+    if (!st || now - st.windowStart > RATE_FIGHT_WINDOW_MS) {
+      st = { count: 0, windowStart: now };
+      rateFightState.set(v, st);
+    }
+    if (st.count >= RATE_FIGHT_MAX) return false;
+    st.count += 1;
+    return true;
+  };
+
+  const applyRateToVideo = (v, rate = cfg.playbackRate) => {
+    if (!v || isApplyingRate) return;
+    const target = clampRate(rate);
+    try {
+      const current = Number(v.playbackRate);
+      if (!Number.isFinite(current) || Math.abs(current - target) > 0.01) {
+        isApplyingRate = true;
+        v.playbackRate = target;
+      }
+    } catch {
+      // Ignore read-only playbackRate mocks
+    } finally {
+      isApplyingRate = false;
+    }
+  };
+
+  const applyRateAll = (rate = cfg.playbackRate) => {
+    const videos = Array.from(document.querySelectorAll('video'));
+    for (const v of videos) applyRateToVideo(v, rate);
+  };
+
+  document.addEventListener(
+    'play',
+    (e) => {
+      if (isVideoEl(e.target)) applyRateToVideo(e.target, cfg.playbackRate);
+    },
+    true
+  );
+  document.addEventListener(
+    'loadeddata',
+    (e) => {
+      if (isVideoEl(e.target)) applyRateToVideo(e.target, cfg.playbackRate);
+    },
+    true
+  );
+  document.addEventListener(
+    'ratechange',
+    (e) => {
+      if (!isVideoEl(e.target) || isApplyingRate) return;
+      const cur = Number(e.target.playbackRate);
+      if (Number.isFinite(cur) && Math.abs(cur - cfg.playbackRate) > 0.01) {
+        if (!canFightRateChange(e.target)) return;
+        applyRateToVideo(e.target, cfg.playbackRate);
+      }
+    },
+    true
+  );
+
   const getMediaState = () => {
     const v = pickActiveVideo();
+    const inPip = Boolean(document.pictureInPictureElement);
     if (!v) {
-      return { hasVideo: false, playing: false, muted: false, volume: 0, blockedPauses: blockedPauseCount };
+      return {
+        hasVideo: false,
+        playing: false,
+        muted: false,
+        volume: 0,
+        blockedPauses: blockedPauseCount,
+        playbackRate: cfg.playbackRate,
+        inPip,
+      };
     }
     return {
       hasVideo: true,
@@ -190,6 +290,8 @@
       muted: Boolean(v.muted || v.volume === 0),
       volume: Math.round((v.volume || 0) * 100),
       blockedPauses: blockedPauseCount,
+      playbackRate: cfg.playbackRate,
+      inPip,
     };
   };
 
@@ -222,19 +324,30 @@
       return;
     }
 
-    if (event.data.type === 'SET_CONFIG') {
-      if (typeof event.data.enabled === 'boolean') {
-        cfg.enabled = event.data.enabled;
+    const msg = event.data;
+    if (msg.type === 'SET_CONFIG') {
+      if (typeof msg.enabled === 'boolean') {
+        cfg.enabled = msg.enabled;
         if (!cfg.enabled && getRealHidden()) {
           wasDisabledWhileHidden = true;
         }
       }
-      if (typeof event.data.guardPause === 'boolean') cfg.guardPause = event.data.guardPause;
-    } else if (event.data.type === 'GET_MEDIA_STATE') {
-      post({ type: 'MEDIA_STATE', reqId: event.data.reqId, state: getMediaState() });
-    } else if (event.data.type === 'UNMUTE_ACTIVE') {
+      if (typeof msg.guardPause === 'boolean') cfg.guardPause = msg.guardPause;
+      if (isValidRate(msg.playbackRate)) {
+        cfg.playbackRate = clampRate(msg.playbackRate);
+        applyRateAll(cfg.playbackRate);
+      }
+    } else if (msg.type === 'SET_SPEED') {
+      if (isValidRate(msg.playbackRate)) {
+        cfg.playbackRate = clampRate(msg.playbackRate);
+        applyRateAll(cfg.playbackRate);
+      }
+      post({ type: 'MEDIA_STATE', reqId: msg.reqId, state: getMediaState() });
+    } else if (msg.type === 'GET_MEDIA_STATE') {
+      post({ type: 'MEDIA_STATE', reqId: msg.reqId, state: getMediaState() });
+    } else if (msg.type === 'UNMUTE_ACTIVE') {
       const state = await unmuteActiveVideo();
-      post({ type: 'MEDIA_STATE', reqId: event.data.reqId, state });
+      post({ type: 'MEDIA_STATE', reqId: msg.reqId, state });
     }
   });
 

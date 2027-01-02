@@ -1,17 +1,30 @@
-TIKTOK BACKGROUND PLAY v2.0.1 — HƯỚNG DẪN SỬ DỤNG
+TIKTOK BACKGROUND PLAY v3.0.1 — HƯỚNG DẪN SỬ DỤNG
 ==================================================
 
 1. Cập nhật / Cài đặt:
    - Mở chrome://extensions (bật Chế độ nhà phát triển).
-   - Nếu đã cài: bấm Tải lại (↻) → phiên bản lên 2.0.1.
+   - Nếu đã cài: bấm Tải lại (↻) để lên phiên bản 3.0.1.
    - Nếu cài mới: chọn "Tải tiện ích đã giải nén" → chọn thư mục tiktok-background-play
      (thư mục chứa tệp manifest.json).
-   - Bấm F5 trên tab tiktok.com đang mở để nạp hook mới.
+   - Bấm F5 trên các tab tiktok.com đang mở để nạp script mới.
 
-2. Tính năng & sửa lỗi v2.0.1 (0 MB service worker nền):
-   - Chặn thông minh sự kiện ẩn tab (visibilitychange/blur/freeze) và lệnh TikTok tự ép video.pause()
-     trong 1,8 giây sau khi chuyển tab (kể cả khi chuyển bằng phím tắt Ctrl+Tab / Alt+Tab).
-   - Tự mở khóa pause() ngay khi quay lại tab (tránh 2 video cùng phát) và vẫn cho phép bấm Pause
-     bình thường trên Dynamic Island (SMTC) sau 1,8 giây hoặc thao tác trực tiếp trên trang.
-   - Đếm chính xác số lần chặn tự dừng trên video đang phát và đồng bộ trạng thái ẩn/hiện khi bật lại.
-   - Chỉ kích hoạt trên https://*.tiktok.com/* (yêu cầu Chrome 111+).
+2. Tính năng v3.0.1 (chỉ quyền storage, 0 MB service worker nền):
+   - Siết chặt ranh giới bảo mật MAIN ↔ ISOLATED: phím tắt, Tự cuộn, Xem gọn, PiP và micro-HUD
+     đều chạy ở thế giới ISOLATED (bridge.js); trang web không thể tự ghi chrome.storage.local.
+   - Vòng tròn nguồn (Hero Power Ring): bật/tắt giữ video chạy khi chuyển tab và chặn tự ép Pause
+     trong 1,8 giây sau khi đổi tab (tương thích Dynamic Island SMTC Pause sau 1,8 giây).
+   - Trạng thái video trực tiếp: hiện âm lượng, số lần chặn Pause, nút Bật tiếng và Cửa sổ nổi (PiP).
+   - Tốc độ phát 0.5×–2.0×: chọn nhanh 1× / 1.25× / 1.5× / 2×, tự giữ tốc độ có giới hạn chống lặp.
+   - Tự cuộn (Auto-Scroll): tự chuyển sang video tiếp khi clip sắp hết (hỗ trợ cả video loop = true).
+   - Chế độ Xem gọn (Clean Mode): ẩn menu phụ, chân trang nav-footer và banner quảng bá nhưng vẫn
+     giữ nguyên trình phát video, nút điều khiển, thanh tìm kiếm và bình luận.
+
+3. Phím tắt nhanh trên https://*.tiktok.com/* (tự bỏ qua khi đang gõ, bộ gõ IME, hoặc giữ Ctrl/Alt/Meta):
+   - [ / ] : giảm / tăng tốc độ 0.25×
+   - R     : đặt lại tốc độ 1×
+   - C     : bật / tắt Chế độ Xem gọn
+   - P     : bật / tắt Cửa sổ nổi (PiP)
+
+4. Phạm vi & quyền hạn:
+   - Chỉ chạy trên https://*.tiktok.com/* (yêu cầu Chrome 111+).
+   - Không có service worker chạy nền, không gửi dữ liệu ra ngoài.

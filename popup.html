@@ -7,41 +7,143 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <main class="card">
-    <div class="header">
+  <main class="app">
+    <header class="header">
       <img src="icons/icon48.png" alt="Logo" class="logo" />
       <div class="title-wrap">
-        <h1>TikTok Background Play <span class="ver">v2</span></h1>
+        <h1>TikTok Background Play <span class="ver">v3.0.1</span></h1>
         <span id="status-badge" class="badge badge-on">Đang bật</span>
       </div>
+    </header>
+
+    <div class="tab-bar" role="tablist" aria-label="Điều hướng">
+      <div id="tab-indicator" class="tab-indicator" aria-hidden="true"></div>
+      <button
+        type="button"
+        id="tab-controls"
+        class="tab-btn active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-controls"
+        data-tab="controls"
+      >Điều khiển</button>
+      <button
+        type="button"
+        id="tab-utils"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-utils"
+        data-tab="utils"
+      >Tiện ích</button>
     </div>
 
-    <label class="toggle-row" for="toggle-enabled">
-      <span class="toggle-label">Giữ video chạy khi chuyển tab</span>
-      <span class="switch">
-        <input type="checkbox" id="toggle-enabled" checked />
-        <span class="slider"></span>
-      </span>
-    </label>
-
-    <label class="toggle-row" for="toggle-guard">
-      <span class="toggle-label">Chặn TikTok tự ép Pause khi đổi tab</span>
-      <span class="switch">
-        <input type="checkbox" id="toggle-guard" checked />
-        <span class="slider"></span>
-      </span>
-    </label>
-
-    <div id="media-box" class="media-box hidden">
-      <div class="media-info">
-        <span id="media-status" class="media-status">Đang kiểm tra video...</span>
-        <span id="blocked-count" class="media-meta"></span>
+    <section id="panel-controls" class="tab-panel" role="tabpanel" aria-labelledby="tab-controls">
+      <div class="hero-card">
+        <button
+          type="button"
+          id="btn-power-hero"
+          class="power-ring is-on"
+          aria-pressed="true"
+          aria-label="Bật hoặc tắt giữ video chạy nền"
+        >
+          <span class="power-ring-inner">
+            <svg viewBox="0 0 24 24" class="power-icon" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.5v8.2" />
+              <path d="M6.4 6.2a8.2 8.2 0 1 0 11.2 0" />
+            </svg>
+          </span>
+        </button>
+        <div class="hero-copy">
+          <strong id="hero-title" class="hero-title">Giữ video chạy nền</strong>
+          <span id="hero-sub" class="hero-sub">Chống ẩn tab &amp; tự dừng khi đổi tab</span>
+        </div>
       </div>
-      <button type="button" id="btn-unmute" class="unmute-btn hidden">Bật tiếng</button>
-    </div>
+
+      <div id="media-box" class="media-box hidden">
+        <div class="media-info">
+          <span id="media-status" class="media-status">Đang kiểm tra video...</span>
+          <span id="blocked-count" class="media-meta"></span>
+        </div>
+        <div class="media-actions">
+          <button type="button" id="btn-unmute" class="action-btn action-unmute hidden">Bật tiếng</button>
+          <button type="button" id="btn-pip" class="action-btn action-pip" disabled>Cửa sổ nổi</button>
+        </div>
+      </div>
+
+      <div class="speed-card">
+        <div class="speed-head">
+          <span class="section-label">Tốc độ phát</span>
+          <span id="speed-readout" class="speed-readout">1×</span>
+        </div>
+        <div class="speed-grid" role="group" aria-label="Chọn tốc độ phát">
+          <button type="button" class="speed-chip active" data-rate="1" aria-pressed="true">1×</button>
+          <button type="button" class="speed-chip" data-rate="1.25" aria-pressed="false">1.25×</button>
+          <button type="button" class="speed-chip" data-rate="1.5" aria-pressed="false">1.5×</button>
+          <button type="button" class="speed-chip" data-rate="2" aria-pressed="false">2×</button>
+        </div>
+      </div>
+
+      <label class="toggle-row" for="toggle-guard">
+        <span class="toggle-copy">
+          <span class="toggle-label">Chặn tự ép Pause khi đổi tab</span>
+          <span class="toggle-sub">Vẫn tạm dừng được bằng Dynamic Island</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="toggle-guard" checked />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </section>
+
+    <section id="panel-utils" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-utils">
+      <label class="toggle-row" for="toggle-autoscroll">
+        <span class="toggle-copy">
+          <span class="toggle-label">Tự cuộn sang video tiếp</span>
+          <span class="toggle-sub">Nhận biết cả clip lặp lại (loop) để lướt tiếp</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="toggle-autoscroll" />
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <label class="toggle-row" for="toggle-clean">
+        <span class="toggle-copy">
+          <span class="toggle-label">Chế độ Xem gọn <kbd class="inline-kbd">C</kbd></span>
+          <span class="toggle-sub">Ẩn menu/banner phụ, giữ video &amp; bình luận</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="toggle-clean" />
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="shortcut-card">
+        <div class="shortcut-head">Phím tắt nhanh trên tiktok.com</div>
+        <div class="shortcut-list">
+          <div class="shortcut-row">
+            <span class="keys"><kbd>[</kbd> <kbd>]</kbd></span>
+            <span class="desc">Giảm / tăng tốc độ 0.25×</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="keys"><kbd>R</kbd></span>
+            <span class="desc">Đưa tốc độ về 1×</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="keys"><kbd>C</kbd></span>
+            <span class="desc">Bật / tắt Xem gọn</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="keys"><kbd>P</kbd></span>
+            <span class="desc">Bật / tắt Cửa sổ nổi (PiP)</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <p class="note">
-      Áp dụng ngay trên <strong>tiktok.com</strong> (0 MB service worker nền). Vẫn bấm tạm dừng bình thường bằng <strong>Dynamic Island</strong> hoặc trên trang.
+      Chạy nhẹ <strong>0 MB</strong> nền trên <strong>tiktok.com</strong>. Tự bỏ qua phím tắt khi đang gõ bình luận.
     </p>
   </main>
   <script src="popup.js"></script>
